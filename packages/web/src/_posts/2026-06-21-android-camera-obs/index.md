@@ -91,9 +91,9 @@ scrcpy
   --video-source=camera 
   --camera-facing=front 
   --no-audio 
-  --video-bit-rate=2M 
+  --video-bit-rate=30M 
   --camera-size=1920x1080 
-  --camera-fps=30
+  --camera-fps=60
 ```
 
 This basically says:
@@ -101,7 +101,7 @@ This basically says:
 - Only use the camera output; don't record the whole screen.
 - Only use the front-facing camera (check with `scrcpy --list-cameras`).
 - Mute the mic (I don't need the audio, but you might).
-- Use 2M for the bitrate (default can be slow).
+- Use 30M for the bitrate (default can be slow).
 - Set the aspect ratio to 1920x1080 for FHD (matches my phone's camera).
 - Set the FPS to 30.
 
