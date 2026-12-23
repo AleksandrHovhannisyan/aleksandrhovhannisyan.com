@@ -6,6 +6,7 @@ categories: [security, cryptography, privacy]
 keywords: [tor, tor protocol, anonymity, privacy]
 thumbnail: ./images/tor.png
 layout: mathPost
+lastUpdated: 2026-12-23
 ---
 
 If you've spent any amount of time on social media or forums, you've probably heard about Tor and how it can allow you to browse the web anonymously. Or maybe you already use it and encourage others to do the same, perhaps without fully understanding what it actually does (and doesn't) do. I have to admit it sounds a bit too good to be true, especially in a world where everything is constantly surveilled and every data point about you is collected and stored in data centers.
@@ -107,23 +108,12 @@ Each router can only decrypt the layer of the message that was encrypted with th
 
 The client stays anonymous by only directly communicating with the first router in the chain, known as the <dfn>guard node</dfn>, who acts as a sort of liaison that passes encrypted messages back and forth. Only the guard node knows your IP address, and only the last router in the circuit (<dfn>exit node</dfn>) knows what you're asking it to do since it's the only node with the key to the innermost encrypted layer of this "onion". If a bad actor only controls one of these two routers, he will only ever know who you are or what you said, not both.
 
-{% details "How do you negotiate a key with the middle and exit nodes?", true %}
-If the whole point of Tor is to protect your identity from the exit node, how can you even negotiate a shared key with it in the first place? We'll learn how this works shortly, but the basic idea is that you won't talk to the exit (or middle) node _directly_; instead, the guard node will facilitate the initial key negotiation between you and the other two nodes in the circuit, sort of like how a friend might pass a note back and forth between two people in class. This is why it's called the guard node: It's the only node in the circuit that knows your true identity. Importantly, the guard node won't be able to generate the same key despite seeing the information you and the other nodes are exchanging.
-{% enddetails %}
-
-Today, a popular implementation of onion routing is [Tor](https://www.torproject.org/): a decentralized, global network of volunteer-operated servers that all implement this shared routing protocol. Tor is often referred to as an "overlay" network since it's basically a network of relay servers that sit _on top of_ (or in front of) the internet, providing users indirect access to online content. Below is an example of a circuit in [Tor Browser](https://www.torproject.org/download/), a free client built on top of Firefox:
-
-<figure>
-  <img src="./images/tor-circuit.png" alt="Inspecting a circuit in Tor Browser shows three nodes: Norway (guard), Germany (middle), Austria (exit)." />
-  <figcaption>The IP addresses of Tor nodes are not secret, so I have not redacted them from this screenshot. In fact, their IP addresses are intentionally listed in a public directory that anyone can access. See <a href="https://consensus-health.torproject.org/consensus-health.html">Tor Consensus</a>.</figcaption>
-</figure>
-
 {% aside %}
-Your ISP and network administrators can still see that you're connecting to the first Tor router. In some cases, this can be enough to de-anonymize your network activity, especially if you're one of only a handful of people who connected to Tor from your area. We'll explore this limitation later.
+Your ISP and network administrators can still see that you're connecting to the guard node. In some cases, this can be enough to de-anonymize your network activity, especially if you're one of only a handful of people who connected to it from your area. We'll explore this limitation later.
 {% endaside %}
 
-{% details "Why not just use a VPN?", true %}
-What I've described so far sounds a lot like how VPNs work, and it (basically) is, with some important differences. First, not all VPNs encrypt your traffic since it slows network responses and can frustrate paying customers, but many of them do. The more important difference is that Tor is a _decentralized_ network because nodes are not operated by any single company or entity (that's the idea, at least): They're run by volunteers all around the world. Each Tor node complies with the Tor spec so that no single server can know both your identity and what you're requesting, and anyone with enough network bandwidth can host their own Tor nodes. By contrast, a VPN owns all of its infrastructure, so unless it uses a zero-logging policy, it could see all of your unencrypted traffic. That's not to say that you shouldn't use or trust VPNs, but if you do, you better pick one that's audited by third parties.
+{% details "How do you negotiate a key with the middle and exit nodes?", true %}
+If the whole point of onion routing is to protect your identity from the exit node, how can you even negotiate a shared key with it in the first place? We'll learn how this works shortly, but the basic idea is that you won't talk to the exit (or middle) node _directly_; instead, the guard node will facilitate the initial key negotiation between you and the other two nodes in the circuit, sort of like how a friend might pass a note back and forth between two people in class. This is why it's called the guard node: It's the only node in the circuit that knows your true identity. Importantly, the guard node won't be able to generate the same key despite seeing the information you and the other nodes are exchanging.
 {% enddetails %}
 
 In our scenario, instead of revealing her identity to Bob directly, Alice contacts her trusted friend Eve and uses her to gain access to Bob while hiding her own identity from Bob. A simplified version of onion routing works like this:
@@ -141,6 +131,28 @@ In our scenario, instead of revealing her identity to Bob directly, Alice contac
 {% aside %}
 For now, we'll stick with this simplified model. In a later section, we'll look at some of the problems with circuits that only have two routers.
 {% endaside %}
+
+### Tor
+
+By itself, onion routing is just a technique for preserving a user's anonymity. Today, the most popular implementation of it is [Tor](https://www.torproject.org/): a protocol for a decentralized, global network of volunteer-operated servers. Tor is often referred to as an "overlay" network since it's basically a network of servers that sit _on top of_ (or in front of) the internet, allowing users to indirectly and anonymously access online content.
+
+It's worth disambiguating the Tor protocol itself from Tor _software_. As a protocol, Tor just specifies how clients and servers can communicate with each other, such as what message formats to use or how to implement encryption. Anyone can write Tor software that complies with the specification, in any programming language. To actually _use_ Tor, you need one of two things, depending on what you're trying to do:
+
+- Tor _client_ software, if you're an end user who wants to access content via Tor.
+- Tor _server_ software, if you want to [host your own Tor relay](https://community.torproject.org/relay/) that services requests.
+
+Below is an example of a circuit in [Tor Browser](https://www.torproject.org/download/), a free Tor client built on top of Firefox:
+
+<figure>
+  <img src="./images/tor-circuit.png" alt="Inspecting a circuit in Tor Browser shows three nodes: Norway (guard), Germany (middle), Austria (exit)." />
+  <figcaption>The IP addresses of Tor nodes are not secret, so I have not redacted them from this screenshot. In fact, their IP addresses are intentionally listed in a public directory that anyone can access. See <a href="https://consensus-health.torproject.org/consensus-health.html">Tor Consensus</a>.</figcaption>
+</figure>
+
+While Tor Browser is a popular client that makes it easy to browse the internet over Tor using a familiar GUI, you technically don't need a web browser to use Tor. Remember, Tor just specifies how a client can communicate with a circuit of relays; it doesn't care _what kind_ of software you use to send your requests. For example, you could just as well send `curl` requests over Tor, such as with [`torify`](https://linux.die.net/man/1/torify). See ["How To: Using Tor From The Command Line"](https://justhackerthings.com/post/using-tor-from-the-command-line/) for a guide on how to do that.
+
+{% details "Why not just use a VPN?", true %}
+What I've described so far sounds a lot like how VPNs work, and it (basically) is, with some important differences. First, not all VPNs encrypt your traffic since it slows network responses and can frustrate paying customers, but many of them do. The more important difference is that Tor is a _decentralized_ network because nodes are not operated by any single company or entity (that's the idea, at least): They're run by volunteers all around the world. Each Tor node complies with the Tor spec so that no single server can know both your identity and what you're requesting, and anyone with enough network bandwidth can host their own Tor nodes. By contrast, a VPN owns all of its infrastructure, so unless it uses a zero-logging policy, it could see all of your unencrypted traffic. That's not to say that you shouldn't use or trust VPNs, but if you do, you better pick one that's audited by third parties.
+{% enddetails %}
 
 ### Layered Encryption
 
